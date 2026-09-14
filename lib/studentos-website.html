@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudentOS — Plan Better. Study Smarter. Stress Less.</title>
+<style>
+  :root{
+    --primary:#6C63FF;
+    --primary-dark:#4B44CC;
+    --calmer:#2BD4C4;
+    --amber:#FFB020;
+    --coral:#FF5C7A;
+    --mint:#3DDC97;
+    --bg:#F5F6FB;
+    --surface:rgba(255,255,255,0.7);
+    --surface-solid:#ffffff;
+    --text:#1A1B2E;
+    --text-dim:#6b6d85;
+    --border:rgba(255,255,255,0.6);
+    --radius:24px;
+  }
+  html.dark{
+    --bg:#0E0F1A;
+    --surface:rgba(255,255,255,0.06);
+    --surface-solid:#181A2A;
+    --text:#F5F5FA;
+    --text-dim:#9799B5;
+    --border:rgba(255,255,255,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--bg);color:var(--text);transition:background .3s,color .3s;
+    min-height:100vh;
+  }
+  .app-shell{max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding-bottom:88px;}
+  .screen{display:none;padding:20px;animation:fadeIn .35s ease;}
+  .screen.active{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  /* Glass card */
+  .card{
+    background:var(--surface);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+    box-shadow:0 12px 24px rgba(0,0,0,0.06);
+  }
+  html.dark .card{box-shadow:0 12px 24px rgba(0,0,0,0.25);}
+
+  /* Splash */
+  #splash{
+    position:fixed;inset:0;z-index:100;
+    background:linear-gradient(135deg,#6C63FF,#8F6CFF,#2BD4C4);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;
+    transition:opacity .5s;
+  }
+  #splash .logo{
+    width:88px;height:88px;border-radius:24px;background:rgba(255,255,255,0.18);
+    border:1px solid rgba(255,255,255,0.4);
+    display:flex;align-items:center;justify-content:center;font-size:40px;
+    animation:pop .7s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes pop{from{transform:scale(0.4);opacity:0;}to{transform:scale(1);opacity:1;}}
+  #splash h1{margin:18px 0 4px;font-size:30px;font-weight:800;letter-spacing:.5px;
+    animation:fadeIn .6s ease .2s both;}
+  #splash p{margin:0;opacity:.9;font-size:13px;animation:fadeIn .6s ease .4s both;}
+  #splash.hide{opacity:0;pointer-events:none;}
+
+  /* Login */
+  .login-title{
+    font-size:30px;font-weight:800;
+    background:linear-gradient(135deg,#6C63FF,#2BD4C4);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    margin:20px 0 4px;
+  }
+  .login-sub{color:var(--text-dim);font-size:14px;margin-bottom:24px;}
+  input{
+    width:100%;padding:16px;border:none;border-radius:16px;
+    background:rgba(0,0,0,0.03);font-size:14px;margin-bottom:12px;color:var(--text);
+  }
+  html.dark input{background:rgba(255,255,255,0.05);}
+  input:focus{outline:2px solid var(--primary);}
+  .btn-primary{
+    width:100%;padding:16px;border:none;border-radius:16px;
+    background:var(--primary);color:#fff;font-size:15px;font-weight:600;cursor:pointer;
+    margin:14px 0;transition:transform .15s, background .2s;
+  }
+  .btn-primary:hover{background:var(--primary-dark);}
+  .btn-primary:active{transform:scale(.98);}
+  .btn-social{
+    display:flex;align-items:center;gap:12px;padding:14px 18px;
+    border-radius:16px;margin-bottom:10px;cursor:pointer;font-weight:600;font-size:14px;
+  }
+  .btn-social:hover{filter:brightness(1.05);}
+  .link-btn{background:none;border:none;color:var(--primary);font-weight:600;cursor:pointer;font-size:13px;}
+
+  /* Header */
+  .header{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
+  .avatar{width:52px;height:52px;border-radius:50%;background:var(--primary);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;}
+  .header .greet{font-weight:700;font-size:15px;}
+  .header .sub{font-size:12px;color:var(--text-dim);}
+  .bell{margin-left:auto;font-size:20px;cursor:pointer;opacity:.8;}
+  .theme-toggle{font-size:18px;cursor:pointer;background:none;border:none;color:var(--text);}
+
+  /* Grid */
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+  .stat-card .icon{font-size:20px;}
+  .stat-card .val{font-size:20px;font-weight:800;margin-top:14px;}
+  .stat-card .label{font-size:12px;color:var(--text-dim);}
+
+  .section-title{font-size:17px;font-weight:700;margin:0 0 12px;}
+
+  .quick-actions{display:flex;gap:12px;overflow-x:auto;margin-bottom:24px;padding-bottom:4px;}
+  .qa-item{flex:0 0 90px;text-align:center;padding:16px 8px;cursor:pointer;}
+  .qa-item .icon{font-size:22px;}
+  .qa-item .label{font-size:11px;margin-top:8px;}
+
+  .deadline-item{display:flex;align-items:center;gap:14px;margin-bottom:12px;}
+  .ring{width:48px;height:48px;border-radius:50%;flex-shrink:0;
+    background:conic-gradient(var(--primary) 0% 60%, rgba(0,0,0,0.08) 60% 100%);
+    display:flex;align-items:center;justify-content:center;}
+  .ring::before{content:"";width:36px;height:36px;border-radius:50%;background:var(--bg);}
+  .deadline-item .title{font-weight:700;font-size:14px;}
+  .deadline-item .sub{font-size:12px;color:var(--text-dim);}
+  .chip{padding:6px 12px;border-radius:100px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:6px;flex-shrink:0;}
+  .chip .dot{width:8px;height:8px;border-radius:50%;}
+  .chip.high{background:rgba(255,92,122,.15);color:var(--coral);}
+  .chip.high .dot{background:var(--coral);}
+  .chip.medium{background:rgba(255,176,32,.15);color:var(--amber);}
+  .chip.medium .dot{background:var(--amber);}
+  .chip.low{background:rgba(61,220,151,.15);color:var(--mint);}
+  .chip.low .dot{background:var(--mint);}
+
+  .type-icon{width:44px;height:44px;border-radius:14px;background:rgba(108,99,255,.12);
+    display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+
+  .fab{
+    position:fixed;bottom:96px;right:calc(50% - 240px + 20px);max-width:480px;
+    background:var(--primary);color:#fff;border:none;border-radius:100px;
+    padding:14px 20px;font-weight:700;font-size:14px;box-shadow:0 8px 20px rgba(108,99,255,.4);
+    cursor:pointer;z-index:20;
+  }
+  @media (max-width:520px){.fab{right:20px;}}
+
+  /* Bottom nav */
+  .bottom-nav{
+    position:fixed;bottom:0;left:0;right:0;
+    max-width:480px;margin:0 auto;
+    background:var(--surface-solid);border-top:1px solid var(--border);
+    display:flex;justify-content:space-around;padding:10px 0 14px;z-index:30;
+  }
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;
+    color:var(--text-dim);cursor:pointer;font-size:10px;background:none;border:none;font-family:inherit;}
+  .nav-item .icon{font-size:20px;}
+  .nav-item.active{color:var(--primary);}
+
+  /* Calmer */
+  .calmer-hero{background:linear-gradient(135deg,#2BD4C4,#4FACFE);color:#fff;display:flex;align-items:center;margin-bottom:20px;}
+  .calmer-hero .icon{font-size:30px;margin-left:auto;}
+  .pie-row{display:flex;align-items:center;gap:16px;}
+  .pie{width:150px;height:150px;border-radius:50%;flex-shrink:0;
+    background:conic-gradient(var(--mint) 0 40%, var(--calmer) 40% 63%, var(--amber) 63% 78%, var(--primary) 78% 90%, var(--coral) 90% 100%);
+    position:relative;
+  }
+  .pie::before{content:"";position:absolute;inset:26px;border-radius:50%;background:var(--surface-solid);}
+  .legend{font-size:12px;}
+  .legend-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+  .test-grid{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px;}
+  .test-tile{flex:0 0 96px;text-align:center;padding:14px 6px;cursor:pointer;}
+  .test-tile .icon{font-size:20px;color:var(--calmer);}
+  .test-tile .label{font-size:11px;margin-top:8px;}
+
+  .rec-row{display:flex;align-items:center;gap:14px;padding:12px 0;cursor:pointer;}
+  .rec-row:not(:last-child){border-bottom:1px solid var(--border);}
+  .rec-row .icon{font-size:18px;color:var(--primary);}
+  .rec-row .label{flex:1;font-weight:600;font-size:14px;}
+  .rec-row .chev{color:var(--text-dim);}
+
+  /* Focus */
+  #focus-screen{padding:0;}
+  .focus-wrap{
+    background:linear-gradient(135deg,#6C63FF,#8F6CFF,#2BD4C4);
+    min-height:calc(100vh - 88px);color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;
+  }
+  .focus-wrap .note{opacity:.8;font-size:13px;margin-bottom:32px;}
+  .timer-ring{width:240px;height:240px;border-radius:50%;position:relative;
+    background:conic-gradient(#fff var(--progress,0%), rgba(255,255,255,.15) var(--progress,0%));
+    display:flex;align-items:center;justify-content:center;margin-bottom:36px;}
+  .timer-ring::before{content:"";position:absolute;inset:14px;border-radius:50%;background:var(--primary);}
+  .timer-ring .clock{position:relative;font-size:44px;font-weight:800;}
+  .focus-btn{background:#fff;color:var(--primary);border:none;padding:16px 28px;border-radius:16px;
+    font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;}
+  .focus-reset{background:none;border:none;color:rgba(255,255,255,.8);margin-top:10px;cursor:pointer;font-size:13px;}
+
+  /* Profile */
+  .profile-head{text-align:center;margin-bottom:24px;}
+  .profile-head .avatar{margin:0 auto 12px;width:88px;height:88px;font-size:30px;}
+  .profile-head h3{margin:0;font-size:20px;}
+  .profile-head p{margin:4px 0 0;font-size:12px;color:var(--text-dim);}
+  .profile-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:24px;}
+  .profile-stats .card{text-align:center;padding:14px;}
+  .profile-stats .val{font-size:17px;font-weight:800;}
+  .profile-stats .label{font-size:10px;color:var(--text-dim);}
+  .settings-tile{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;margin-bottom:10px;cursor:pointer;}
+  .settings-tile .icon{font-size:18px;width:20px;text-align:center;}
+  .settings-tile .label{flex:1;font-weight:600;font-size:14px;}
+  .switch{width:40px;height:22px;background:rgba(0,0,0,0.15);border-radius:100px;position:relative;cursor:pointer;flex-shrink:0;}
+  .switch.on{background:var(--primary);}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:left .2s;}
+  .switch.on::after{left:20px;}
+
+  h2{font-size:22px;margin:0 0 4px;}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="logo">✨</div>
+  <h1>StudentOS</h1>
+  <p>Plan Better. Study Smarter. Stress Less.</p>
+</div>
+
+<div class="app-shell">
+
+  <!-- LOGIN -->
+  <div class="screen" id="login-screen" style="padding-top:40px;">
+    <div class="login-title">Welcome back</div>
+    <div class="login-sub">Sign in to continue your streak.</div>
+    <input type="email" placeholder="Email address">
+    <input type="password" placeholder="Password">
+    <button class="btn-primary" onclick="goTo('dashboard-screen', true)">Continue with Email</button>
+    <div class="btn-social card">📱 Continue with Mobile (OTP)</div>
+    <div class="btn-social card">🔵 Continue with Google</div>
+    <div class="btn-social card"> Continue with Apple</div>
+    <div style="text-align:center;margin-top:16px;">
+      <button class="link-btn">Don't have an account? Create one</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="screen" id="dashboard-screen">
+    <div class="header">
+      <div class="avatar">R</div>
+      <div>
+        <div class="greet">Good morning, Riya 👋</div>
+        <div class="sub">Friday, July 24 · 6-day streak 🔥</div>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+      <div class="bell">🔔</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="card stat-card"><div class="icon">✅</div><div class="val">4</div><div class="label">Today's tasks</div></div>
+      <div class="card stat-card"><div class="icon">⏱️</div><div class="val">3.5h</div><div class="label">Study hours</div></div>
+      <div class="card stat-card"><div class="icon">😌</div><div class="val">Calm</div><div class="label">Mood level</div></div>
+      <div class="card stat-card"><div class="icon">🧘</div><div class="val">Low</div><div class="label">Stress level</div></div>
+    </div>
+
+    <div class="section-title">Quick actions</div>
+    <div class="quick-actions">
+      <div class="card qa-item" onclick="goTo('deadlines-screen')"><div class="icon">📄</div><div class="label">Assignment</div></div>
+      <div class="card qa-item" onclick="goTo('deadlines-screen')"><div class="icon">🎓</div><div class="label">Exam</div></div>
+      <div class="card qa-item"><div class="icon">⏰</div><div class="label">Reminder</div></div>
+      <div class="card qa-item" onclick="goTo('focus-screen')"><div class="icon">🎯</div><div class="label">Focus</div></div>
+    </div>
+
+    <div class="section-title">Due soon</div>
+    <div class="card" style="margin-bottom:10px;">
+      <div class="deadline-item">
+        <div class="ring"></div>
+        <div style="flex:1;"><div class="title">Data Structures Assignment</div><div class="sub">Due in 2 days</div></div>
+        <div class="chip high"><span class="dot"></span>High</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="deadline-item">
+        <div class="ring" style="background:conic-gradient(var(--primary) 0% 35%, rgba(0,0,0,0.08) 35% 100%);"></div>
+        <div style="flex:1;"><div class="title">Physics Lab Report</div><div class="sub">Due in 5 days</div></div>
+        <div class="chip medium"><span class="dot"></span>Medium</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEADLINES -->
+  <div class="screen" id="deadlines-screen">
+    <h2>Deadlines</h2><br>
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="type-icon">📄</div>
+        <div style="flex:1;"><div class="title" style="font-weight:700;">Data Structures Assignment</div><div class="sub" style="font-size:12px;color:var(--text-dim);">CS301 · Due in 2 days</div></div>
+        <div class="chip high"><span class="dot"></span>High</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="type-icon">🔬</div>
+        <div style="flex:1;"><div class="title" style="font-weight:700;">Physics Lab Report</div><div class="sub" style="font-size:12px;color:var(--text-dim);">PH201 · Due in 5 days</div></div>
+        <div class="chip medium"><span class="dot"></span>Medium</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div class="type-icon">💳</div>
+        <div style="flex:1;"><div class="title" style="font-weight:700;">Semester Fee Payment</div><div class="sub" style="font-size:12px;color:var(--text-dim);">Finance · Due in 12 days</div></div>
+        <div class="chip low"><span class="dot"></span>Low</div>
+      </div>
+    </div>
+    <button class="fab" onclick="alert('Add deadline form goes here')">+ Add deadline</button>
+  </div>
+
+  <!-- CALMER -->
+  <div class="screen" id="calmer-screen">
+    <h2>The Calmer</h2><br>
+    <div class="card calmer-hero">
+      <div><b>Your emotional state</b><div style="font-size:12px;opacity:.85;margin-top:4px;">Mostly calm today — nice work.</div></div>
+      <div class="icon">🧘</div>
+    </div>
+    <div class="section-title">Emotion breakdown</div>
+    <div class="card" style="margin-bottom:24px;">
+      <div class="pie-row">
+        <div class="pie"></div>
+        <div class="legend">
+          <div class="legend-row"><span class="legend-dot" style="background:var(--mint);"></span>Calmness · 40%</div>
+          <div class="legend-row"><span class="legend-dot" style="background:var(--calmer);"></span>Happiness · 23%</div>
+          <div class="legend-row"><span class="legend-dot" style="background:var(--amber);"></span>Stress · 15%</div>
+          <div class="legend-row"><span class="legend-dot" style="background:var(--primary);"></span>Sadness · 12%</div>
+          <div class="legend-row"><span class="legend-dot" style="background:var(--coral);"></span>Anger · 10%</div>
+        </div>
+      </div>
+    </div>
+    <div class="section-title">Stress detection tests</div>
+    <div class="test-grid">
+      <div class="card test-tile"><div class="icon">⌨️</div><div class="label">Typing speed</div></div>
+      <div class="card test-tile"><div class="icon">⚡</div><div class="label">Reaction time</div></div>
+      <div class="card test-tile"><div class="icon">🧩</div><div class="label">Decision making</div></div>
+      <div class="card test-tile"><div class="icon">🧠</div><div class="label">Memory challenge</div></div>
+      <div class="card test-tile"><div class="icon">🔲</div><div class="label">Pattern recognition</div></div>
+      <div class="card test-tile"><div class="icon">📋</div><div class="label">Questionnaire</div></div>
+    </div>
+    <div class="section-title">Recommended for you</div>
+    <div class="card">
+      <div class="rec-row"><span class="icon">🌬️</span><span class="label">Deep breathing · 3 min</span><span class="chev">›</span></div>
+      <div class="rec-row"><span class="icon">🧘</span><span class="label">Guided meditation · 5 min</span><span class="chev">›</span></div>
+      <div class="rec-row"><span class="icon">🚶</span><span class="label">Take a short walk</span><span class="chev">›</span></div>
+    </div>
+  </div>
+
+  <!-- FOCUS -->
+  <div class="screen" id="focus-screen">
+    <div class="focus-wrap">
+      <div class="note">Distractions blocked · Phone on silent</div>
+      <div class="timer-ring" id="timer-ring"><span class="clock" id="clock">25:00</span></div>
+      <button class="focus-btn" id="focus-toggle" onclick="toggleTimer()">▶ Start focusing</button>
+      <button class="focus-reset" onclick="resetTimer()">Reset</button>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="profile-screen">
+    <h2>Profile</h2><br>
+    <div class="profile-head">
+      <div class="avatar">R</div>
+      <h3>Riya Sharma</h3>
+      <p>B.Tech CSE · Semester 5 · IIT Delhi</p>
+    </div>
+    <div class="profile-stats">
+      <div class="card"><div class="val">6 days</div><div class="label">Streak</div></div>
+      <div class="card"><div class="val">128</div><div class="label">Tasks done</div></div>
+      <div class="card"><div class="val">2,340</div><div class="label">XP</div></div>
+    </div>
+    <div class="card settings-tile"><span class="icon">🌙</span><span class="label">Dark mode</span><div class="switch" id="dark-switch" onclick="toggleTheme()"></div></div>
+    <div class="card settings-tile"><span class="icon">🔔</span><span class="label">Notifications</span><span class="chev">›</span></div>
+    <div class="card settings-tile"><span class="icon">🏆</span><span class="label">Achievements & badges</span><span class="chev">›</span></div>
+    <div class="card settings-tile"><span class="icon">📊</span><span class="label">Study analytics</span><span class="chev">›</span></div>
+    <div class="card settings-tile"><span class="icon">☁️</span><span class="label">Backup & cloud sync</span><span class="chev">›</span></div>
+    <div class="card settings-tile"><span class="icon">🔒</span><span class="label">Privacy & security</span><span class="chev">›</span></div>
+    <div class="card settings-tile"><span class="icon">🚪</span><span class="label">Log out</span><span class="chev">›</span></div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav" id="bottom-nav" style="display:none;">
+    <button class="nav-item active" data-target="dashboard-screen" onclick="goTo('dashboard-screen')"><span class="icon">🏠</span>Home</button>
+    <button class="nav-item" data-target="deadlines-screen" onclick="goTo('deadlines-screen')"><span class="icon">📝</span>Deadlines</button>
+    <button class="nav-item" data-target="calmer-screen" onclick="goTo('calmer-screen')"><span class="icon">🧘</span>Calmer</button>
+    <button class="nav-item" data-target="focus-screen" onclick="goTo('focus-screen')"><span class="icon">🎯</span>Focus</button>
+    <button class="nav-item" data-target="profile-screen" onclick="goTo('profile-screen')"><span class="icon">👤</span>Profile</button>
+  </div>
+
+</div>
+
+<script>
+  // Splash -> Login
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('hide');
+    goTo('login-screen');
+  }, 2200);
+
+  function goTo(id, showNav){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const nav = document.getElementById('bottom-nav');
+    if(id === 'login-screen'){
+      nav.style.display = 'none';
+    } else {
+      nav.style.display = 'flex';
+      document.querySelectorAll('.nav-item').forEach(n=>{
+        n.classList.toggle('active', n.dataset.target === id);
+      });
+    }
+  }
+
+  function toggleTheme(){
+    document.documentElement.classList.toggle('dark');
+    const sw = document.getElementById('dark-switch');
+    if(sw) sw.classList.toggle('on');
+  }
+
+  // Focus timer
+  let totalSeconds = 25*60, remaining = totalSeconds, running=false, interval=null;
+  function renderTimer(){
+    const m = String(Math.floor(remaining/60)).padStart(2,'0');
+    const s = String(remaining%60).padStart(2,'0');
+    document.getElementById('clock').textContent = `${m}:${s}`;
+    const pct = ((totalSeconds-remaining)/totalSeconds)*100;
+    document.getElementById('timer-ring').style.setProperty('--progress', pct+'%');
+  }
+  function toggleTimer(){
+    const btn = document.getElementById('focus-toggle');
+    if(running){
+      clearInterval(interval); running=false;
+      btn.innerHTML = '▶ Start focusing';
+    } else {
+      running=true;
+      btn.innerHTML = '⏸ Pause';
+      interval = setInterval(()=>{
+        if(remaining<=0){ clearInterval(interval); running=false; btn.innerHTML='▶ Start focusing'; return; }
+        remaining--; renderTimer();
+      },1000);
+    }
+  }
+  function resetTimer(){
+    clearInterval(interval); running=false; remaining=totalSeconds;
+    document.getElementById('focus-toggle').innerHTML = '▶ Start focusing';
+    renderTimer();
+  }
+  renderTimer();
+</script>
+
+</body>
+</html>
